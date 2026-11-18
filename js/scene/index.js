@@ -210,17 +210,47 @@ export function createGalaxy(container, data, callbacks = {}) {
 
   // --- Yıldız seçimi (CPU izdüşümü, ayırmasız) ---
   const proj = new THREE.Vector3();
+  const camFwd = new THREE.Vector3();
+  const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  // Yıldız shader'ındaki bhClear'ın CPU karşılığı: kara delik arkasında/önünde soluklaşma
+  function bhVis(px, py, pz) {
+    const c = camera.position, cl = Math.max(c.length(), 1e-3);
+    const dx = -c.x / cl, dy = -c.y / cl, dz = -c.z / cl;
+    const rx = px - c.x, ry = py - c.y, rz = pz - c.z;
+    const t = rx * dx + ry * dy + rz * dz;
+    if (t <= 1) return 1;
+    const ox = rx - dx * t, oy = ry - dy * t, oz = rz - dz * t;
+    const perp = Math.sqrt(ox * ox + oy * oy + oz * oz) * cl / t;
+    if (t >= cl) { const r = starUniforms.uShadowR.value; return sstep(r * 1.05, r * 1.45, perp); }
+    const r = starUniforms.uClearR.value;
+    return 0.12 + 0.88 * sstep(r * 0.55, r * 1.25, perp);
+  }
+  // Ekranda imlecin üstünde görünen yıldızı seçer: çizilen boyut, parlaklık ve kara delik
+  // maskesi hesaba katılır; yalnız merkeze en yakını almak yoğun bölgede arkadaki/sönük
+  // yıldızı seçip kamerayı yanlış yere götürüyordu.
   function pick(mx, my) {
-    let best = -1, bd = 11 * 11;
+    let best = -1, bs = Infinity;
     const fk = st.focusKey ? groupByKey.get(st.focusKey).index : -1;
+    camera.getWorldDirection(camFwd);
+    const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
     for (let i = 0; i < sp.length; i++) {
       const s = sp[i];
       if (fk >= 0 && s.group !== fk) continue;
+      const depth = (s.x - cx) * camFwd.x + (s.y - cy) * camFwd.y + (s.z - cz) * camFwd.z;
+      if (depth <= camera.near) continue;
       proj.set(s.x, s.y, s.z).project(camera);
-      if (proj.z > 1) continue;
       const x = (proj.x * 0.5 + 0.5) * width, y = (-proj.y * 0.5 + 0.5) * height;
-      const d = (x - mx) * (x - mx) + (y - my) * (y - my);
-      if (d < bd) { bd = d; best = i; }
+      const dx = x - mx, dy = y - my;
+      if (dx > 40 || dx < -40 || dy > 40 || dy < -40) continue;
+      const vis = bhVis(s.x, s.y, s.z) * s.bright;
+      if (vis < 0.12) continue;                      // gölgede/maskede görünmeyen yıldız tıklanmaz
+      // gl_PointSize ile aynı ölçek (CSS px); parlak çekirdek yaklaşık yarıçapın yarısı
+      const att = clamp(330 / Math.max(1, depth), 0.8, 1.7);
+      const hitR = Math.max(7, s.size * att * 0.3 + 4);
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d > hitR) continue;
+      const score = (d / hitR + 0.15) / (0.35 + vis) + depth * 1e-5;   // yakın + parlak + öndeki kazanır
+      if (score < bs) { bs = score; best = i; }
     }
     setHover(best, mx, my);
     return best;
