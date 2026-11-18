@@ -50,6 +50,8 @@ export function createGalaxy(container, data, callbacks = {}) {
 
   // --- Veriye bağlı parçalar (setData ile yeniden kurulur) ---
   let norm, layout, groupByKey, starObjs = null, labels = null, sp = [];
+  // Yıldızların `page` alanı yerleşim sırasındaki indekstir (grup → kimlik), norm.pages sırası değil
+  let pageAt = [];
   const labelHandlers = {
     onGroup: (key) => { markInteract(); api.focusGroup(key); },
     // Pano açmak arayüzün işi; geri çağrı verilmediyse eski davranış: genel görünüme dön
@@ -60,6 +62,8 @@ export function createGalaxy(container, data, callbacks = {}) {
     layout = computeLayout(norm);
     groupByKey = new Map(layout.groupMeta.map((g) => [g.key, g]));
     sp = layout.stars;
+    pageAt = [];
+    for (const info of layout.pageInfo.values()) pageAt[info.index] = info.page;
     if (starObjs) {
       for (const o of [starObjs.stars, starObjs.dust, starObjs.lines]) {
         scene.remove(o); o.geometry.dispose(); o.material.dispose();
@@ -146,6 +150,14 @@ export function createGalaxy(container, data, callbacks = {}) {
   // --- Girdi ---
   let down = null;
   let pickPending = false, pickX = 0, pickY = 0, lastPick = 0;
+  // İmleç → sahne koordinatı (CSS px). Tuval transform/zoom ile ölçeklenmişse ekrandaki
+  // kutu `width`'ten farklıdır; oranlanmazsa seçim yanlış yıldıza düşer.
+  const local = { x: 0, y: 0 };
+  function toLocal(e) {
+    const rect = canvas.getBoundingClientRect();
+    local.x = (e.clientX - rect.left) * (rect.width > 0 ? width / rect.width : 1);
+    local.y = (e.clientY - rect.top) * (rect.height > 0 ? height / rect.height : 1);
+  }
   function onPointerDown(e) {
     if (e.button !== 0) return;
     canvas.setPointerCapture?.(e.pointerId);
@@ -171,8 +183,8 @@ export function createGalaxy(container, data, callbacks = {}) {
       return;
     }
     if (e.target !== canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    pickX = e.clientX - rect.left; pickY = e.clientY - rect.top;
+    toLocal(e);
+    pickX = local.x; pickY = local.y;
     st.hoverLock = false;
     pickPending = true;
     invalidate();
@@ -183,12 +195,12 @@ export function createGalaxy(container, data, callbacks = {}) {
     down = null;
     st.dragging = false;
     if (click && e.target === canvas) {
-      const rect = canvas.getBoundingClientRect();
-      const i = pick(e.clientX - rect.left, e.clientY - rect.top);
+      toLocal(e);
+      const i = pick(local.x, local.y);
       if (i >= 0) {
         const s = sp[i];
         markInteract();
-        cb.onPageClick?.(norm.pages[s.page].id, s.idea);
+        cb.onPageClick?.(pageAt[s.page].id, s.idea);
       }
     }
     invalidate();
@@ -264,7 +276,7 @@ export function createGalaxy(container, data, callbacks = {}) {
       return;
     }
     const s = sp[i];
-    const page = norm.pages[s.page];
+    const page = pageAt[s.page];
     const idea = page.ideas[s.idea] || {};
     const text = (idea.title && String(idea.title).trim()) || page.title;
     labels.showTip(text, mx, my, width);
@@ -530,6 +542,13 @@ export function createGalaxy(container, data, callbacks = {}) {
   setTimeout(() => { if (!disposed) { labels.show(); invalidate(); } }, 30);
   ensureLoop();
 
+  // Sayfanın (ya da fikrinin) yıldız konumu; yoksa sayfa merkezi
+  function pageTarget(info, ideaIndex) {
+    const star = Number.isInteger(ideaIndex) && ideaIndex >= 0 && ideaIndex < info.count ? sp[info.firstStar + ideaIndex] : null;
+    const target = star ? new THREE.Vector3(star.x, star.y, star.z) : new THREE.Vector3(info.center[0], info.center[1], info.center[2]);
+    return { target, star };
+  }
+
   const api = {
     focusGroup(key) {
       const g = groupByKey.get(key);
@@ -553,8 +572,8 @@ export function createGalaxy(container, data, callbacks = {}) {
       st.hoverLock = true;
       setFocus(info.group);
       st.selPage = info.index;
-      const star = Number.isInteger(ideaIndex) && ideaIndex >= 0 && ideaIndex < info.count ? sp[info.firstStar + ideaIndex] : null;
-      const target = star ? new THREE.Vector3(star.x, star.y, star.z) : new THREE.Vector3(info.center[0], info.center[1], info.center[2]);
+      st.selIdea = ideaIndex;
+      const { target, star } = pageTarget(info, ideaIndex);
       // Kameranın hedefe bakış yönü: merkezden dışarı (radyal) bakınca kara delik tam yıldızın
       // arkasına düşüyor, parlak disk seçilen yıldızı yutuyordu. Ağırlıklı olarak teğet yönden
       // bak; teğeti kameranın şimdiki tarafından seç ki uçuş kısa kalsın.
@@ -599,10 +618,17 @@ export function createGalaxy(container, data, callbacks = {}) {
     // Canlı veri: kamera, odak ve duraklatma korunur; yıldız/çizgi/etiket tamponları yeniden kurulur
     setData(newData) {
       const focusKey = st.focusKey;
-      const selId = st.selPage >= 0 ? norm.pages[st.selPage]?.id : null;
+      const selId = st.selPage >= 0 ? pageAt[st.selPage]?.id : null;
       if (st.hover >= 0) setHover(-1);
       buildData(newData);
       st.selPage = selId != null && layout.pageInfo.has(selId) ? layout.pageInfo.get(selId).index : -1;
+      // Kasa değişince yerleşim kayar (grup büyüklükleri değişir); kamera seçili yıldızın
+      // eski konumunda kalmasın, yeni konumunu izlesin.
+      if (st.selPage >= 0) {
+        const { target } = pageTarget(layout.pageInfo.get(selId), st.selIdea);
+        if (st.tween) st.tween.to.target = target;
+        else st.target.copy(target);
+      }
       if (focusKey && groupByKey.has(focusKey)) {
         starUniforms.uFocus.value = groupByKey.get(focusKey).index;
         labels.setHidden(true);
