@@ -555,11 +555,21 @@ export function createGalaxy(container, data, callbacks = {}) {
       st.selPage = info.index;
       const star = Number.isInteger(ideaIndex) && ideaIndex >= 0 && ideaIndex < info.count ? sp[info.firstStar + ideaIndex] : null;
       const target = star ? new THREE.Vector3(star.x, star.y, star.z) : new THREE.Vector3(info.center[0], info.center[1], info.center[2]);
-      const len = Math.max(1, target.length());
-      const pTheta = Math.atan2(target.x, target.z), pPhi = Math.asin(clamp(target.y / len, -1, 1));
+      // Kameranın hedefe bakış yönü: merkezden dışarı (radyal) bakınca kara delik tam yıldızın
+      // arkasına düşüyor, parlak disk seçilen yıldızı yutuyordu. Ağırlıklı olarak teğet yönden
+      // bak; teğeti kameranın şimdiki tarafından seç ki uçuş kısa kalsın.
+      const radial = target.clone();
+      if (radial.lengthSq() < 1e-6) radial.set(0, 0, 1); else radial.normalize();
+      const side = camera.position.clone().sub(target);
+      side.addScaledVector(radial, -side.dot(radial));
+      if (side.lengthSq() < 1e-6) side.crossVectors(radial, Math.abs(radial.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0));
+      side.normalize();
+      const n = radial.multiplyScalar(0.45).addScaledVector(side, 0.9).normalize();
+      n.y = clamp(n.y, -0.85, 0.85);   // phi kutup yakınına düşmesin
+      const pTheta = Math.atan2(n.x, n.z), pPhi = Math.asin(clamp(n.y / n.length(), -1, 1));
       // yakın dur: üst üste binen komşu sayfaların yıldızları ayrışsın
       const dist = star ? 32 : clamp(info.radius * 8, 40, 64);
-      flyTo({ theta: nearAngle(pTheta + 0.3), phi: clamp(pPhi * 0.8, -1.1, 1.1), dist, target });
+      flyTo({ theta: nearAngle(pTheta), phi: pPhi, dist, target });
     },
     reset() {
       st.selPage = -1;
