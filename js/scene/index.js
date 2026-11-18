@@ -173,6 +173,7 @@ export function createGalaxy(container, data, callbacks = {}) {
     if (e.target !== canvas) return;
     const rect = canvas.getBoundingClientRect();
     pickX = e.clientX - rect.left; pickY = e.clientY - rect.top;
+    st.hoverLock = false;
     pickPending = true;
     invalidate();
   }
@@ -198,7 +199,7 @@ export function createGalaxy(container, data, callbacks = {}) {
     markInteract();
     if (st.tween && st.tween.to.dist !== undefined) { st.distGoal = st.tween.to.dist; st.tween.to.dist = undefined; }
     const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-    st.distGoal = clamp(st.distGoal * Math.exp(dy * 0.0011), 60, MAX_DIST);
+    st.distGoal = clamp(st.distGoal * Math.exp(dy * 0.0011), 20, MAX_DIST);
     invalidate();
   }
   canvas.addEventListener('pointerdown', onPointerDown);
@@ -430,7 +431,8 @@ export function createGalaxy(container, data, callbacks = {}) {
     const du = starUniforms.uDim;
     du.value += (st.dimGoal - du.value) * (1 - Math.exp(-dt * 4));
     if (st.dimGoal === 0 && du.value < 0.003) { du.value = 0; starUniforms.uFocus.value = -1; }
-    const hp = st.hoverPage >= 0 ? st.hoverPage : st.selPage;
+    // seçili sayfa uçuşu sürerken (ya da fare kıpırdamadıkça) fare altındaki başka sayfa vurguyu çalmaz
+    const hp = (st.hoverPage >= 0 && !(st.hoverLock && st.selPage >= 0)) ? st.hoverPage : st.selPage;
     if (hp >= 0) starUniforms.uHlPage.value = hp;
     starUniforms.uHl.value += ((hp >= 0 ? 1 : 0) - starUniforms.uHl.value) * (1 - Math.exp(-dt * 10));
 
@@ -513,16 +515,20 @@ export function createGalaxy(container, data, callbacks = {}) {
       const dist = clamp(g.extent * 2.6 + 70, 170, homeDist() * 0.95);
       flyTo({ theta: nearAngle(gTheta + 0.5), phi: clamp(gPhi * 0.7, -0.95, 0.95), dist, target });
     },
-    focusPage(pageId) {
+    // ideaIndex verilirse kamera o fikrin yıldızına, yoksa sayfanın merkezine gider
+    focusPage(pageId, ideaIndex = null) {
       const info = layout.pageInfo.get(String(pageId));
       if (!info) return;
       setHover(-1);
+      st.hoverLock = true;
       setFocus(info.group);
       st.selPage = info.index;
-      const target = new THREE.Vector3(info.center[0], info.center[1], info.center[2]);
+      const star = Number.isInteger(ideaIndex) && ideaIndex >= 0 && ideaIndex < info.count ? sp[info.firstStar + ideaIndex] : null;
+      const target = star ? new THREE.Vector3(star.x, star.y, star.z) : new THREE.Vector3(info.center[0], info.center[1], info.center[2]);
       const len = Math.max(1, target.length());
       const pTheta = Math.atan2(target.x, target.z), pPhi = Math.asin(clamp(target.y / len, -1, 1));
-      const dist = clamp(info.radius * 16, 85, 160);
+      // yakın dur: üst üste binen komşu sayfaların yıldızları ayrışsın
+      const dist = star ? 32 : clamp(info.radius * 8, 40, 64);
       flyTo({ theta: nearAngle(pTheta + 0.3), phi: clamp(pPhi * 0.8, -1.1, 1.1), dist, target });
     },
     reset() {
@@ -533,7 +539,7 @@ export function createGalaxy(container, data, callbacks = {}) {
     zoom(factor) {
       if (!(factor > 0)) return;
       if (st.tween && st.tween.to.dist !== undefined) { st.distGoal = st.tween.to.dist; st.tween.to.dist = undefined; }
-      st.distGoal = clamp(st.distGoal / factor, 60, MAX_DIST);
+      st.distGoal = clamp(st.distGoal / factor, 20, MAX_DIST);
       invalidate();
     },
     setPaused(p) { st.paused = !!p; invalidate(); },

@@ -272,9 +272,22 @@
   overflow-wrap: anywhere;
 }
 
-.detail__excerpt.is-full {
-  white-space: pre-wrap;
-  max-height: 46vh;
+.detail__full,
+.idea__full {
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 21px;
+  color: var(--c-text-2);
+  overflow-wrap: anywhere;
+}
+
+.detail__full {
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.idea__full {
+  max-height: 40vh;
   overflow-y: auto;
 }
 

@@ -3,8 +3,18 @@ import { h, clear } from './dom.js';
 import { icon } from './icons.js';
 import { dayLong, num } from './format.js';
 
-function stripFrontmatter(t) {
-  return t.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n?/, '').trim();
+const READING_URL = '../notes/reading/index.js';
+const TEXT_URL = '../notes/editor/text.js';
+
+/** Not metnini kasadan okur (yalnız Electron); okunamazsa null. */
+async function readNote(path) {
+  try {
+    const r = await window.galaksi?.vault?.read?.(path);
+    const c = r && (r.content ?? r.data?.content);
+    return typeof c === 'string' ? c : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -31,39 +41,100 @@ export function createDetail(root, model, actions) {
   ]);
 
   let currentId = null;
+  let handles = [];
+  const destroyHandles = () => { for (const x of handles.splice(0)) x?.destroy?.(); };
+
+  // Okuma görünümü bağlamı: bağlantılar sayfa listesinden çözülür, görseller/gömmeler kasadan okunur.
+  const ctx = {
+    vault: {
+      read: async (path) => {
+        const content = await readNote(path);
+        return content === null ? { ok: false, message: 'Okunamadı' } : { ok: true, content };
+      },
+    },
+    resolveLink(target) {
+      const t = String(target || '').replace(/\.md$/i, '').trim().toLowerCase();
+      if (!t) return null;
+      for (const p of model.pages || []) {
+        const pid = String(p.id).toLowerCase();
+        const base = pid.split('/').pop();
+        if (pid === t || base === t || String(p.title || '').toLowerCase() === t) return (p.path || `${p.id}.md`);
+      }
+      return null;
+    },
+    openNote: (path) => actions.openNote(path),
+  };
 
   function render(page, ideaIndex) {
     group.textContent = model.groupLabel(page.group);
     title.textContent = page.title || page.id;
+    destroyHandles();
     clear(body);
 
     const degree = Number.isFinite(page.degree) ? page.degree : model.neighborsOf(page.id).length;
     const meta = [page.path || page.id, page.updated ? dayLong(page.updated) : '', `${num(degree)} bağlantı`].filter(Boolean).join(' · ');
     body.append(h('p', { class: 'detail__meta', text: meta }));
+    const notePath = page.path || `${page.id}.md`;
+    const pageId = page.id;
+    const alive = () => currentId === pageId;
+
+    // Markdown'ı (frontmatter özellik bloğuyla) hedef öğeye çizer; önceki çizimi temizler.
+    async function paint(el, source) {
+      const mod = await import(READING_URL);
+      if (!alive()) return;
+      handles.push(mod.renderMarkdown(el, source, ctx, {
+        path: notePath,
+        onNavigate: (target, info) => {
+          const id = ctx.resolveLink(target);
+          if (id && model.pageById.has(id.replace(/\.md$/i, ''))) actions.openPage(id.replace(/\.md$/i, ''));
+          else if (id) actions.openNote(id);
+          else if (info?.path) actions.openNote(info.path);
+        },
+      }));
+    }
+
     if (page.excerpt) {
       const ex = h('p', { class: 'detail__excerpt', text: page.excerpt });
+      const fullEl = h('div', { class: 'detail__full', attrs: { hidden: true } });
       const more = h('button', { class: 'detail__more', text: 'Tümünü göster', attrs: { type: 'button' } });
-      let full = null, shown = false, busy = false;
+      let state = 'closed', loaded = false;
       more.addEventListener('click', async () => {
-        if (busy) return;
-        if (!shown && full === null) {
-          busy = true;
-          more.textContent = 'Yükleniyor…';
-          try {
-            const r = await window.galaksi?.vault?.read?.(page.path || `${page.id}.md`);
-            const c = r && (r.content ?? r.data?.content);
-            full = typeof c === 'string' ? stripFrontmatter(c) : '';
-          } catch { full = ''; }
-          busy = false;
-          if (currentId !== page.id) return;
-          if (!full) { more.textContent = 'Tümünü göster'; actions.openNote(page.path || `${page.id}.md`); return; }
+        if (state === 'busy') return;
+        if (state === 'open') {
+          state = 'closed';
+          fullEl.hidden = true; ex.hidden = false;
+          more.textContent = 'Tümünü göster';
+          return;
         }
-        shown = !shown;
-        ex.classList.toggle('is-full', shown);
-        ex.textContent = shown ? full : page.excerpt;
-        more.textContent = shown ? 'Daha az göster' : 'Tümünü göster';
+        if (!loaded) {
+          state = 'busy';
+          more.textContent = 'Yükleniyor…';
+          const src = await readNote(notePath);
+          if (!alive()) return;
+          if (src === null) { state = 'closed'; more.textContent = 'Tümünü göster'; actions.openNote(notePath); return; }
+          try { await paint(fullEl, src); loaded = true; } catch { state = 'closed'; more.textContent = 'Tümünü göster'; actions.openNote(notePath); return; }
+        }
+        state = 'open';
+        fullEl.hidden = false; ex.hidden = true;
+        more.textContent = 'Daha az göster';
       });
-      body.append(ex, more);
+      body.append(ex, fullEl, more);
+    }
+
+    // Seçili fikrin bölümü notta başlığına göre bulunur ve panelde açılır.
+    async function showIdea(sec, idea, li) {
+      const src = await readNote(notePath);
+      if (src === null || !alive() || !idea.title) return;
+      try {
+        const t = await import(TEXT_URL);
+        const hit = t.sectionByHeading(t.decodeContent(src).text, idea.title);
+        if (!hit) return;
+        await paint(sec, hit.text);
+        if (!alive()) return;
+        sec.hidden = false;
+        li.querySelector('.idea__excerpt')?.setAttribute('hidden', '');
+        li.scrollIntoView({ block: 'nearest' });
+      } catch { /* bölüm gösterilemedi; özet kalır */ }
     }
 
     const ideas = Array.isArray(page.ideas) ? page.ideas.filter(Boolean) : [];
@@ -73,8 +144,8 @@ export function createDetail(root, model, actions) {
       body.append(h('ul', { class: 'ideas' }, ideas.map((idea, i) => {
         const li = h('li', { class: i === ideaIndex ? 'idea is-active' : 'idea' }, [h('button', {
           class: 'idea__btn',
-          attrs: { type: 'button', title: 'Notu aç' },
-          on: { click: () => actions.openNote(page.path || `${page.id}.md`) },
+          attrs: { type: 'button', 'aria-current': i === ideaIndex ? 'true' : null },
+          on: { click: () => actions.openPage(page.id, i) },
         }, [
           h('span', { class: 'idea__title', text: idea.title || 'Adsız bölüm' }),
           idea.excerpt ? h('span', { class: 'idea__excerpt', text: idea.excerpt }) : null,
@@ -82,6 +153,9 @@ export function createDetail(root, model, actions) {
         if (i === ideaIndex) {
           li.setAttribute('aria-current', 'true');
           activeEl = li;
+          const sec = h('div', { class: 'idea__full', attrs: { hidden: true } });
+          li.append(sec);
+          showIdea(sec, idea, li);
         }
         return li;
       })));
@@ -129,6 +203,7 @@ export function createDetail(root, model, actions) {
       panel.classList.add('is-closed');
       panel.setAttribute('inert', '');
       currentId = null;
+      destroyHandles();
       actions.onToggle(false);
     },
     isOpen: () => !panel.classList.contains('is-closed'),

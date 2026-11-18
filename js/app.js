@@ -99,7 +99,7 @@ async function main() {
     pageGroup = model.pageById.get(id).group || null;
     panels.drawer.close();
     panels.detail.open(id, ideaIndex);
-    scene.focusPage(id);
+    scene.focusPage(id, ideaIndex);
   };
 
   const openDrawer = (opts) => {
@@ -259,10 +259,7 @@ async function main() {
   try {
     const { createGalaxy } = await import(SCENE_URL);
     scene = createGalaxy(sceneEl, data, {
-      onPageClick: (pageId, ideaIndex) => {
-        panels.drawer.close();
-        panels.detail.open(pageId, Number.isInteger(ideaIndex) ? ideaIndex : null);
-      },
+      onPageClick: (pageId, ideaIndex) => openPage(pageId, Number.isInteger(ideaIndex) ? ideaIndex : null),
       onGroupFocus: (key) => setGroup(key),
       onHome: () => panels.dashboard.open(),
       onFps: (fps) => hud.setFps(fps),
