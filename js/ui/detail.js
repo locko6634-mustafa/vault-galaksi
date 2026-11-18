@@ -3,6 +3,10 @@ import { h, clear } from './dom.js';
 import { icon } from './icons.js';
 import { dayLong, num } from './format.js';
 
+function stripFrontmatter(t) {
+  return t.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n?/, '').trim();
+}
+
 /**
  * @param {HTMLElement} root
  * @param {ReturnType<import('./model.js').createModel>} model
@@ -36,17 +40,45 @@ export function createDetail(root, model, actions) {
     const degree = Number.isFinite(page.degree) ? page.degree : model.neighborsOf(page.id).length;
     const meta = [page.path || page.id, page.updated ? dayLong(page.updated) : '', `${num(degree)} bağlantı`].filter(Boolean).join(' · ');
     body.append(h('p', { class: 'detail__meta', text: meta }));
-    if (page.excerpt) body.append(h('p', { class: 'detail__excerpt', text: page.excerpt }));
+    if (page.excerpt) {
+      const ex = h('p', { class: 'detail__excerpt', text: page.excerpt });
+      const more = h('button', { class: 'detail__more', text: 'Tümünü göster', attrs: { type: 'button' } });
+      let full = null, shown = false, busy = false;
+      more.addEventListener('click', async () => {
+        if (busy) return;
+        if (!shown && full === null) {
+          busy = true;
+          more.textContent = 'Yükleniyor…';
+          try {
+            const r = await window.galaksi?.vault?.read?.(page.path || `${page.id}.md`);
+            const c = r && (r.content ?? r.data?.content);
+            full = typeof c === 'string' ? stripFrontmatter(c) : '';
+          } catch { full = ''; }
+          busy = false;
+          if (currentId !== page.id) return;
+          if (!full) { more.textContent = 'Tümünü göster'; actions.openNote(page.path || `${page.id}.md`); return; }
+        }
+        shown = !shown;
+        ex.classList.toggle('is-full', shown);
+        ex.textContent = shown ? full : page.excerpt;
+        more.textContent = shown ? 'Daha az göster' : 'Tümünü göster';
+      });
+      body.append(ex, more);
+    }
 
     const ideas = Array.isArray(page.ideas) ? page.ideas.filter(Boolean) : [];
     let activeEl = null;
     if (ideas.length) {
       body.append(h('h3', { class: 'detail__caps', text: `Fikirler · ${num(ideas.length)}` }));
       body.append(h('ul', { class: 'ideas' }, ideas.map((idea, i) => {
-        const li = h('li', { class: i === ideaIndex ? 'idea is-active' : 'idea' }, [
+        const li = h('li', { class: i === ideaIndex ? 'idea is-active' : 'idea' }, [h('button', {
+          class: 'idea__btn',
+          attrs: { type: 'button', title: 'Notu aç' },
+          on: { click: () => actions.openNote(page.path || `${page.id}.md`) },
+        }, [
           h('span', { class: 'idea__title', text: idea.title || 'Adsız bölüm' }),
           idea.excerpt ? h('span', { class: 'idea__excerpt', text: idea.excerpt }) : null,
-        ]);
+        ])]);
         if (i === ideaIndex) {
           li.setAttribute('aria-current', 'true');
           activeEl = li;

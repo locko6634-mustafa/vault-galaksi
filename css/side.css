@@ -272,6 +272,27 @@
   overflow-wrap: anywhere;
 }
 
+.detail__excerpt.is-full {
+  white-space: pre-wrap;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.detail__more {
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-text-4);
+  background: none;
+  border: 0;
+  border-radius: var(--r-xs);
+  cursor: pointer;
+}
+
+.detail__more:hover {
+  color: var(--c-text-1);
+}
+
 .detail__caps {
   margin: 24px 0 8px;
   font-size: var(--fs-2xs);
@@ -308,6 +329,24 @@
   line-height: 17px;
   color: var(--c-text-1);
   overflow-wrap: anywhere;
+}
+
+.idea__btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--r-xs);
+  cursor: pointer;
+}
+
+.idea__btn:hover .idea__title {
+  color: var(--c-text-1);
+  text-decoration: underline;
 }
 
 .idea__excerpt {
