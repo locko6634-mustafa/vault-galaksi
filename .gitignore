@@ -1,0 +1,8 @@
+# Kişisel not içeriği barındırır; asla commit etme
+data/
+referans/
+node_modules/
+dist/
+test-kasa/
+# Tanıtım videosu: büyük (29 MB) ve gerçek kasa içeriğini gösterebilir
+tanitim/

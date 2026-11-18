@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editör test tezgâhı</title>
+<link rel="stylesheet" href="../../../../css/tokens.css">
+<link rel="stylesheet" href="../../../../css/base.css">
+<style>
+  body { display: grid; grid-template-columns: 220px 1fr; height: 100vh; }
+  aside { overflow: auto; padding: 12px; border-right: 1px solid var(--c-hud-line); font-size: 12px; background: #0c0c0d; }
+  aside button { display: block; width: 100%; text-align: left; margin: 2px 0; padding: 4px 6px; background: none; border: 0; color: var(--c-text-2); border-radius: 4px; }
+  aside button:hover { background: var(--c-row-hover); }
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #111113; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--c-hud-line); font-size: 12px; }
+  .bar button { padding: 3px 8px; background: var(--c-field); border: 1px solid var(--c-field-line); color: var(--c-text-2); border-radius: 6px; }
+  #host { flex: 1; min-height: 0; }
+  #status { padding: 4px 12px; font-size: 11px; color: var(--c-text-4); border-top: 1px solid var(--c-hud-line); }
+  #log { max-height: 90px; overflow: auto; font: 11px var(--font-mono); color: var(--c-text-4); padding: 4px 12px; border-top: 1px solid var(--c-hud-line); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<aside id="files"></aside>
+<main>
+  <div class="bar">
+    <button data-mode="source">Kaynak</button><button data-mode="reading">Okuma</button><button data-mode="split">Yan yana</button>
+    <button id="ext">Dışarıdan değiştir</button><button id="del">Dışarıdan sil</button><button id="io">Sonraki yazma io hatası</button>
+    <button id="ln">Satır no aç/kapa</button><button id="destroy">destroy</button>
+  </div>
+  <div id="host"></div>
+  <div id="status"></div>
+  <div id="log"></div>
+</main>
+<script type="module">
+  import { createFakeVault, createFakeCtx } from './fake-ctx.js';
+  import { createNoteView } from '../index.js';
+
+  const logEl = document.getElementById('log');
+  const log = (...a) => { logEl.textContent = a.join(' ') + '\n' + logEl.textContent; };
+  const vault = createFakeVault();
+  const ctx = createFakeCtx(vault, log);
+  const host = document.getElementById('host');
+  let view = createNoteView(host, ctx);
+  const offChange = vault.onChange((ev) => { log('vault.onChange', JSON.stringify(ev)); view?.externalChange(ev); });
+  view.onDirty((d) => log('dirty', d));
+  view.onStats((s) => { document.getElementById('status').textContent = `${s.words} sözcük · ${s.chars} karakter · ${s.line}:${s.col} · kip ${view.mode}`; });
+  view.onOutline((o) => log('outline', o.length));
+  const files = document.getElementById('files');
+  for (const p of vault.store.keys()) {
+    const b = document.createElement('button');
+    b.textContent = p;
+    b.addEventListener('click', () => view.open(p));
+    files.appendChild(b);
+  }
+  for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => view.setMode(b.dataset.mode));
+  document.getElementById('ext').addEventListener('click', () => vault.externalWrite(view.path, vault.store.get(view.path).content + '\nDışarıdan eklenen satır.\n'));
+  document.getElementById('del').addEventListener('click', () => vault.externalDelete(view.path));
+  document.getElementById('io').addEventListener('click', () => { vault.failNext = 'io'; });
+  document.getElementById('ln').addEventListener('click', () => ctx.setSettings({ lineNumbers: !ctx.settings.lineNumbers }));
+  document.getElementById('destroy').addEventListener('click', async () => { const r = await view.destroy(); log('destroy →', JSON.stringify(r)); view = null; });
+  Object.assign(window, { __t: { vault, ctx, get view() { return view; }, set view(v) { view = v; }, createNoteView, host, offChange } });
+  await view.open('Ana Sayfa.md');
+  log('hazır');
+</script>
+</body>
+</html>

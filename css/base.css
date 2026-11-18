@@ -1,0 +1,120 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--c-bg);
+  color: var(--c-text-1);
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 1.5px solid rgb(255 255 255 / 0.7);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--c-bg);
+}
+
+.ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  zoom: var(--ui-zoom);
+  /* zoom'lu öğede görünür alan birimleri: */
+  --vw: calc(100vw / var(--ui-zoom));
+  --dvh: calc(100dvh / var(--ui-zoom));
+}
+
+.ui > * {
+  pointer-events: auto;
+}
+
+/* İnce kaydırma çubuğu (kare 09) */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-scroll) transparent;
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--c-scroll);
+  border-radius: var(--r-pill);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Hata durumu */
+.state-msg {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-6);
+  z-index: 50;
+}
+
+.state-msg p {
+  max-width: 440px;
+  margin: 0;
+  color: var(--c-text-3);
+  font-size: var(--fs-base);
+  line-height: var(--lh-snug);
+  text-align: center;
+}
+
+.state-msg code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  color: var(--c-text-2);
+}

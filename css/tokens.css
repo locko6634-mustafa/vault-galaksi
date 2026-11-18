@@ -1,0 +1,138 @@
+/* Yerel Inter (değişken ağırlık) — latin + latin-ext (Türkçe karakterler) */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Renk — zemin ve yüzeyler */
+  --c-bg: #000;
+  --c-hud-fill: rgb(22 22 23 / 0.82);
+  --c-hud-fill-hover: rgb(30 30 32 / 0.9);
+  --c-hud-line: rgb(255 255 255 / 0.07);
+  --c-hud-line-hover: rgb(255 255 255 / 0.2);
+  --c-glass: rgb(19 19 21 / 0.9);
+  --c-glass-line: rgb(255 255 255 / 0.075);
+  --c-card: rgb(23 23 25 / 0.92);
+  --c-card-line: rgb(255 255 255 / 0.055);
+  --c-card-2: rgb(28 28 30 / 0.94);
+  --c-field: rgb(26 26 28);
+  --c-field-line: rgb(255 255 255 / 0.12);
+  --c-field-line-focus: rgb(255 255 255 / 0.3);
+  --c-track: rgb(255 255 255 / 0.06);
+  --c-row-hover: rgb(255 255 255 / 0.045);
+  --c-scroll: rgb(255 255 255 / 0.11);
+
+  /* Renk — metin */
+  --c-text-1: #f2f2f2;
+  --c-text-2: #c9c9c9;
+  --c-text-3: #9a9a9c;
+  --c-text-4: #6c6c6e;
+  --c-text-5: #555557;
+  --c-hud-text: #c4c4c4;
+  --c-hud-icon: #8a8a8a;
+
+  /* Renk — vurgular (kare 03, 09) */
+  --c-orange: #ff7a24;
+  --c-orange-soft: #e08a52;
+  --c-green: #22df8f;
+  --c-green-soft: #63b894;
+  --c-blue: #2f89ff;
+  --c-purple: #a368f2;
+  --c-purple-hi: #c08cff;
+  --c-caret: #e4e3c6;
+
+  /* Tipografi */
+  --font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --fs-2xs: 9.5px;
+  --fs-xs: 10.5px;
+  --fs-sm: 11px;
+  --fs-md: 12px;
+  --fs-base: 13px;
+  --fs-body: 13.5px;
+  --fs-lg: 15px;
+  --fs-xl: 20px;
+  --fs-greet: 25px;
+  --fs-num: 28px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --lh-tight: 1.2;
+  --lh-snug: 1.45;
+  --lh-body: 1.84;
+  --ls-caps: 0.14em;
+  --ls-tight: -0.015em;
+
+  /* Aralık */
+  --edge-x: 29px;
+  --edge-y: 26px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 28px;
+  --sp-8: 32px;
+  --gap-grid: 14px;
+  --hit: 44px;
+
+  /* Arayüz ölçeği: kabuk ve paneller referans karelerdeki boyutlara (1456x819'da) indirilir.
+     .ui ve pano bu değerle zoom'lanır; içlerindeki vw/vh hesapları --ui-zoom'a bölünür. */
+  --ui-zoom: 0.78;
+  --dash-zoom: 0.78;
+
+  /* Ölçüler */
+  --pill-h: 33px;
+  --toolbar-h: 44px;
+  --toolbar-btn: 36px;
+  --modal-max-w: 1045px; /* × --dash-zoom ≈ 815px (kare 09) */
+  --modal-inset-y: 75px;
+  --side-w: 384px;
+
+  /* Yarıçap */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-pill: 999px;
+
+  /* Bulanıklık ve gölge */
+  --blur-hud: blur(12px);
+  --blur-glass: blur(22px) saturate(1.1);
+  --shadow-glass: 0 30px 80px rgb(0 0 0 / 0.55);
+
+  /* Hareket */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 140ms;
+  --t-med: 260ms;
+  --t-slow: 600ms;
+  --type-step: 22ms;
+  --type-fade: 520ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-med: 0ms;
+    --t-slow: 0ms;
+    --type-fade: 0ms;
+  }
+}

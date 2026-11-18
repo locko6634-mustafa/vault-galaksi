@@ -1,0 +1,164 @@
+/* Sol üst başlık bloğu (kare 03) */
+.brand {
+  position: fixed;
+  top: var(--edge-y);
+  left: var(--edge-x);
+  margin: 0;
+  pointer-events: none;
+  transition: opacity var(--t-med) var(--ease);
+}
+
+.brand__title {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  line-height: 18px;
+  letter-spacing: var(--ls-tight);
+  color: var(--c-text-1);
+}
+
+.brand__meta {
+  margin: 4px 0 0;
+  font-size: var(--fs-sm);
+  line-height: 14px;
+  color: var(--c-text-5);
+  font-variant-numeric: tabular-nums;
+}
+
+.brand__dot {
+  margin: 0 5px;
+}
+
+/* Haplar (Ana Sayfa, Sayfalar, ← Grup) */
+.pill {
+  position: fixed;
+  top: var(--edge-y);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--pill-h);
+  padding: 0 14px;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+  color: var(--c-hud-text);
+  white-space: nowrap;
+  background: var(--c-hud-fill);
+  border: 1px solid var(--c-hud-line);
+  border-radius: var(--r-pill);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), opacity var(--t-med) var(--ease);
+}
+
+/* Dokunma alanını 44 px'e büyüt; görsel boyut küçük kalır */
+.pill::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--pill-h) - var(--hit)) / 2) -4px;
+}
+
+.pill:hover,
+.pill[aria-expanded="true"] {
+  color: var(--c-text-1);
+  border-color: var(--c-hud-line-hover);
+}
+
+.pill--home {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Sağ üst hap grubu: Notlar + Sayfalar */
+.hud-right {
+  position: fixed;
+  top: var(--edge-y);
+  right: var(--edge-x);
+  display: flex;
+  gap: 8px;
+}
+
+.hud-right .pill {
+  position: relative;
+  top: auto;
+}
+
+.pill--back {
+  left: var(--edge-x);
+  max-width: calc(var(--vw, 100vw) / 2 - 70px);
+  padding: 0 14px 0 12px;
+}
+
+.pill--back svg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+
+.pill--back span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Alt araç çubuğu (kare 03) */
+.toolbar {
+  position: fixed;
+  left: 50%;
+  bottom: 25px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  height: var(--toolbar-h);
+  padding: 0 5px;
+  background: var(--c-hud-fill);
+  border: 1px solid var(--c-hud-line);
+  border-radius: var(--r-pill);
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+}
+
+.toolbar__btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--toolbar-btn);
+  height: var(--toolbar-h);
+  padding: 0;
+  color: var(--c-hud-icon);
+  background: none;
+  border: 0;
+  border-radius: var(--r-pill);
+  transition: color var(--t-fast) var(--ease);
+}
+
+/* Görünür düğme küçük; tıklama alanı görünmez katmanla ≥44px (zoom sonrası da) */
+.toolbar__btn::before {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
+}
+
+.toolbar__btn:hover,
+.toolbar__btn[aria-pressed="true"] {
+  color: var(--c-text-1);
+}
+
+.toolbar__btn:focus-visible {
+  outline-offset: -6px;
+}
+
+.toolbar__btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+@media (max-width: 520px) {
+  :root {
+    --edge-x: 16px;
+    --edge-y: 16px;
+  }
+
+  .pill {
+    padding: 0 12px;
+  }
+}
