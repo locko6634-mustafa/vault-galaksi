@@ -274,21 +274,33 @@
 
 .detail__full,
 .idea__full {
-  margin-top: 12px;
-  font-size: 12.5px;
-  line-height: 21px;
-  color: var(--c-text-2);
+  margin-top: 14px;
   overflow-wrap: anywhere;
 }
 
-.detail__full {
-  max-height: 52vh;
-  overflow-y: auto;
+/* Tam metin, kısa özetle aynı yazı düzeninde görünür (okuma görünümü ölçülerini ezer) */
+.detail__full.md-reading,
+.idea__full.md-reading {
+  font-size: 12.5px;
+  line-height: 21px;
+  color: var(--c-text-2);
 }
 
-.idea__full {
-  max-height: 40vh;
-  overflow-y: auto;
+:is(.detail__full, .idea__full).md-reading :where(h1, h2, h3, h4, h5, h6) {
+  margin: 14px 0 4px;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 21px;
+  letter-spacing: 0;
+  color: var(--c-text-2);
+}
+
+:is(.detail__full, .idea__full).md-reading :where(p, ul, ol, blockquote, pre, table, dl) {
+  margin: 0 0 8px;
+}
+
+:is(.detail__full, .idea__full).md-reading :where(strong, em) {
+  color: inherit;
 }
 
 .detail__more {
