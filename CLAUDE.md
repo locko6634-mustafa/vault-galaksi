@@ -21,8 +21,7 @@ alması hedefleniyor. Arayüz dili Türkçe (Türkçe karakterler eksiksiz); kul
 | Komut | İş |
 | :--- | :--- |
 | `npm start` | Electron uygulamasını açar (`bash galaksi.sh` aynı işi her dizinden yapar). |
-| `npm test` | Dosya katmanı testleri (`electron/kasa.test.mjs`). |
-| `node --test js/notes/editor/*.test.mjs` | Editör testleri (`npm test` bunları **çalıştırmaz**; ayrıca çalıştır). |
+| `npm test` | Dosya katmanı (`electron/kasa.test.mjs`) ve editör (`js/notes/editor/*.test.mjs`) testleri. |
 | `npm run graph` | `tools/build_graph.py` ile `data/graph.json` üretir (yalnız okur, stdlib Python). |
 | `npm run vendor` | `vendor/cm.js` ve `vendor/md.js` paketlerini esbuild ile yeniden üretir. |
 | `bash kur.sh` | Masaüstü menüsüne `ikinci-beyin.desktop` girdisini kurar. |
@@ -100,7 +99,7 @@ klasör/kategori (`kernel`, `kavram`, `baglanti`, `bilgi`, `gorev`, `proje`, `gu
 ## Teslim
 
 - Değişiklikten önce `git status --short --branch`; kullanıcının değişikliklerine dokunma.
-- Doğrulama: `npm test` + editör testleri; arayüz değişikliğinde tarayıcıda (http.server) dene ve
+- Doğrulama: `npm test`; arayüz değişikliğinde tarayıcıda (http.server) dene ve
   Electron'da denenmediyse bunu açıkça söyle.
 - Dosyaları açık yollarla stage et (`git add .`/`-A` yok); doğrulama geçince `main` dalına commit + push.
 - Kasada iş biterse karar ve durum notu Vault'taki `knowledge/concepts/vault-galaksi.md` dosyasında tutulur.
