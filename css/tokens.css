@@ -93,10 +93,10 @@
   --gap-grid: 14px;
   --hit: 44px;
 
-  /* Arayüz ölçeği: kabuk ve paneller referans karelerdeki boyutlara (1456x819'da) indirilir.
+  /* Arayüz ölçeği: 1 = doğal boyut (0.78 referans karelere uyuyordu ama okunmayacak kadar küçüktü).
      .ui ve pano bu değerle zoom'lanır; içlerindeki vw/vh hesapları --ui-zoom'a bölünür. */
-  --ui-zoom: 0.78;
-  --dash-zoom: 0.78;
+  --ui-zoom: 1;
+  --dash-zoom: 1;
 
   /* Ölçüler */
   --pill-h: 33px;
