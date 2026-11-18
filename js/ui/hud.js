@@ -54,6 +54,7 @@ export function createHud(root, opts) {
     }, [icon(name, 1.7)]);
 
   const pauseBtn = tool('pause', 'Duraklat', () => opts.onTogglePause(), { 'aria-pressed': 'false' });
+  const bgBtn = tool('bg', 'Odak dışındayken durur', () => opts.onToggleBackground?.(), { 'aria-pressed': 'false' });
   const fullBtn = tool('fullscreen', 'Tam ekran', () => opts.onFullscreen(), { 'aria-pressed': 'false' });
 
   const toolbar = h('nav', { class: 'toolbar', attrs: { 'aria-label': 'Görünüm denetimleri' } }, [
@@ -61,6 +62,7 @@ export function createHud(root, opts) {
     tool('plus', 'Yakınlaş', () => opts.onZoomIn()),
     tool('reset', 'Görünümü sıfırla', () => opts.onReset()),
     pauseBtn,
+    bgBtn,
     fullBtn,
   ]);
 
@@ -85,6 +87,12 @@ export function createHud(root, opts) {
       pauseBtn.setAttribute('aria-label', label);
       pauseBtn.title = label;
       pauseBtn.setAttribute('aria-pressed', String(paused));
+    },
+    setBackground(on) {
+      const label = on ? 'Odak dışındayken de çalışıyor (kapat)' : 'Odak dışındayken durur (arka planda çalıştır)';
+      bgBtn.setAttribute('aria-label', label);
+      bgBtn.title = label;
+      bgBtn.setAttribute('aria-pressed', String(on));
     },
     setFullscreen(on) {
       const label = on ? 'Tam ekrandan çık' : 'Tam ekran';

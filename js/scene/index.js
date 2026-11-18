@@ -88,7 +88,7 @@ export function createGalaxy(container, data, callbacks = {}) {
     tween: null,
     focusKey: null, dimGoal: 0, selPage: -1, hoverPage: -1,
     hover: -1,
-    active: true, lowPower: false,
+    active: true, lowPower: false, background: false,
   };
   let width = 1, height = 1, pr = 1, prCap = 2, bhQuality = 1;
 
@@ -333,7 +333,7 @@ export function createGalaxy(container, data, callbacks = {}) {
   let lastInput = performance.now();
   // odak dışı pencerede yalnız fare üstündeyken kısa süre çiz (hover), sonra dur
   const running = () => !disposed && st.active && !document.hidden &&
-    (focused || performance.now() - lastInput < 3000);
+    (focused || st.background || performance.now() - lastInput < 3000);
   function ensureLoop() {
     if (!raf && running()) {
       lastFrame = lastRender = nextDue = performance.now();
@@ -460,7 +460,7 @@ export function createGalaxy(container, data, callbacks = {}) {
   function onVisibility() { if (document.hidden) stopLoop(); else invalidate(); }
   document.addEventListener('visibilitychange', onVisibility);
   // pencere odak dışıyken son kare ekranda kalır, döngü durur
-  function onBlur() { focused = false; stopLoop(); }
+  function onBlur() { focused = false; if (!st.background) stopLoop(); }
   function onFocus() { focused = true; invalidate(); }
   window.addEventListener('blur', onBlur);
   window.addEventListener('focus', onFocus);
@@ -538,6 +538,9 @@ export function createGalaxy(container, data, callbacks = {}) {
     },
     setPaused(p) { st.paused = !!p; invalidate(); },
     isPaused() { return st.paused; },
+    // Açıksa pencere odak dışındayken de animasyon sürer (varsayılan: durur)
+    setBackground(on) { st.background = !!on; if (st.background) invalidate(); else if (!focused) stopLoop(); },
+    isBackground() { return Boolean(st.background); },
     // Sahne görünmüyorsa (ör. not çalışma alanı üstünü kapattı) döngü tamamen durur
     setActive(on) {
       st.active = !!on;

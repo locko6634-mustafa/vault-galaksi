@@ -79,6 +79,12 @@ async function main() {
       scene.setPaused(paused);
       hud.setPaused(paused);
     },
+    onToggleBackground: () => {
+      const on = !(scene.isBackground?.() ?? false);
+      scene.setBackground?.(on);
+      hud.setBackground(on);
+      window.galaksi?.settings?.set?.({ arkaPlanda: on })?.catch?.(() => {});
+    },
     onFullscreen: () => {
       if (document.fullscreenElement) document.exitFullscreen?.();
       else document.documentElement.requestFullscreen?.().catch(() => {});
@@ -271,6 +277,7 @@ async function main() {
   try {
     const s = await window.galaksi?.settings?.get?.();
     if (s && s.lowPower) scene.setLowPower?.(true);
+    if (s && s.arkaPlanda === true) { scene.setBackground?.(true); hud.setBackground(true); }
   } catch {
     /* ayar okunamadı */
   }
