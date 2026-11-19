@@ -3,8 +3,9 @@
 #   1. Node.js ve Python yoksa kurar (önce winget, olmazsa resmi kurulum dosyası).
 #   2. Uygulamayı %LOCALAPPDATA%\IkinciBeyin altına kopyalar, npm bağımlılıklarını kurar.
 #   3. Bilgisayardaki Obsidian kasalarını (.obsidian klasörü) bulur, seçtirir.
-#   4. Ayarları %APPDATA%\ikinci-beyin\ayarlar.json dosyasına yazar.
-#   5. Masaüstü ve Başlat menüsüne kısayol koyar, uygulamayı açar.
+#   4. İsteğe bağlı başlangıç düzenini (klasörler + örnek notlar) kasaya ekler.
+#   5. Ayarları %APPDATA%\ikinci-beyin\ayarlar.json dosyasına yazar.
+#   6. Masaüstü ve Başlat menüsüne kısayol koyar, uygulamayı açar.
 # Tekrar çalıştırmak güvenlidir (güncelleme gibi davranır); notlara dokunmaz.
 
 $ErrorActionPreference = 'Stop'
@@ -126,7 +127,41 @@ function Kasa-Sec {
   return $d.SelectedPath
 }
 
-function Ayar-Yaz($vault, $python) {
+function Sablon-Ekle($vault, $ad) {
+  # Başlangıç düzeni: klasör yapısı + örnek notlar. Zip'te Windows'un bozabileceği emoji/Türkçe
+  # dosya adı olmasın diye kaynaklar ASCII adlı; hedef adları burada. Var olan dosyaya dokunmaz.
+  $bugun = Get-Date
+  $tarih = $bugun.ToString('yyyy-MM-dd')
+  $harita = [ordered]@{
+    'brifing.md'                             = '🔮 850-Companion\Brifing.md'
+    'ben.md'                                 = '🔮 850-Companion\Ben.md'
+    'knowledge\index.md'                     = 'knowledge\index.md'
+    'knowledge\concepts\ikinci-beyin.md'     = 'knowledge\concepts\ikinci-beyin.md'
+    'knowledge\concepts\atomik-not.md'       = 'knowledge\concepts\atomik-not.md'
+    'knowledge\connections\fikirden-goreve.md' = 'knowledge\connections\fikirden-goreve.md'
+    'tasks\ilk-gorev.md'                     = 'tasks\ilk-gorev.md'
+    'projects\ilk-proje.md'                  = 'projects\ilk-proje.md'
+    'daily\gunluk.md'                        = "daily\$tarih.md"
+    'templates\kavram.md'                    = '📋 Templates\Kavram.md'
+    'templates\gorev.md'                     = '📋 Templates\Görev.md'
+    'templates\gunluk.md'                    = '📋 Templates\Günlük.md'
+  }
+  $utf8 = New-Object Text.UTF8Encoding $false
+  $eklenen = 0
+  foreach ($k in $harita.Keys) {
+    $kaynak = Join-Path $Hedef "sablon\$k"
+    $hedefDosya = Join-Path $vault $harita[$k]
+    if (-not (Test-Path -LiteralPath $kaynak) -or (Test-Path -LiteralPath $hedefDosya)) { continue }
+    $metin = [IO.File]::ReadAllText($kaynak, $utf8)
+    $metin = $metin.Replace('{{AD}}', $ad).Replace('{{TARIH}}', $tarih).Replace('{{SAAT}}', $bugun.ToString('HH:mm')).Replace('{{HAFTAYA}}', $bugun.AddDays(7).ToString('yyyy-MM-dd'))
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $hedefDosya) | Out-Null
+    [IO.File]::WriteAllText($hedefDosya, $metin, $utf8)
+    $eklenen++
+  }
+  Bilgi "$eklenen başlangıç notu eklendi (var olanlara dokunulmadı)."
+}
+
+function Ayar-Yaz($vault, $python, $ad) {
   $dir = Split-Path -Parent $Ayarlar
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   $obj = New-Object PSObject
@@ -135,6 +170,7 @@ function Ayar-Yaz($vault, $python) {
   }
   $obj | Add-Member -NotePropertyName vaultPath -NotePropertyValue $vault -Force
   $obj | Add-Member -NotePropertyName pythonPath -NotePropertyValue $python -Force
+  $obj | Add-Member -NotePropertyName userName -NotePropertyValue $ad -Force
   # BOM'suz UTF-8: uygulama JSON.parse ile okur, BOM'u kabul etmez.
   [IO.File]::WriteAllText($Ayarlar, ($obj | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false))
 }
@@ -201,13 +237,24 @@ try {
   $electron = Join-Path $Hedef 'node_modules\electron\dist\electron.exe'
   if (-not (Test-Path $electron)) { throw "Electron bulunamadı: $electron" }
 
-  # ---------------------------------------------------------------- 3-4. kasa ve ayarlar
+  # ---------------------------------------------------------------- 3-5. kasa, şablon ve ayarlar
   $vault = Kasa-Sec
-  Ayar-Yaz $vault $python
   Bilgi "Kasa: $vault"
+
+  Adim 'Kişiselleştirme'
+  $ad = (Read-Host '    Adın ne? (karşılama ekranında görünür)').Trim()
+  if (-not $ad) { $ad = $env:USERNAME }
+  $mdSayisi = @(Get-ChildItem -LiteralPath $vault -Recurse -File -Filter '*.md' -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -notmatch '\\\.' }).Count
+  Bilgi "Kasada $mdSayisi not var."
+  Bilgi 'Başlangıç düzeni: Kernel, Kavramlar, Bağlantılar, Görevler, Projeler, Günlük klasörleri ve örnek notlar.'
+  $c = Read-Host '    Kasaya eklensin mi? (Enter = evet, h = hayır)'
+  if ($c -notmatch '^[hHnN]') { Sablon-Ekle $vault $ad }
+
+  Ayar-Yaz $vault $python $ad
   Bilgi "Ayarlar: $Ayarlar"
 
-  # ---------------------------------------------------------------- 5. kısayollar ve açılış
+  # ---------------------------------------------------------------- 6. kısayollar ve açılış
   Adim 'Kısayollar oluşturuluyor...'
   Kisayol ([Environment]::GetFolderPath('Desktop')) $electron
   Kisayol ([Environment]::GetFolderPath('Programs')) $electron

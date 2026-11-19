@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_VAULT = Path.home() / "Masaüstü" / "Vault"
 DEFAULT_OUT = ROOT / "data" / "graph.json"
-USER = "Mustafa"
+USER = os.environ.get("GALAKSI_KULLANICI", "").strip() or "Mustafa"   # kurulum betiği ayarlardaki userName
 
 WINDOW_DAYS = 7
 SKIP_DIRS = {"node_modules", "📋 Templates"}

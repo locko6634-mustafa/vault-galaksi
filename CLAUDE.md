@@ -25,7 +25,7 @@ alması hedefleniyor. Arayüz dili Türkçe (Türkçe karakterler eksiksiz); kul
 | `npm run graph` | `tools/build_graph.py` ile `data/graph.json` üretir (yalnız okur, stdlib Python). |
 | `npm run vendor` | `vendor/cm.js` ve `vendor/md.js` paketlerini esbuild ile yeniden üretir. |
 | `bash kur.sh` | Masaüstü menüsüne `ikinci-beyin.desktop` girdisini kurar. |
-| `KUR-WINDOWS.bat` | Windows tek tık kurulum (`windows/kurulum.ps1`): Node/Python'u kurar, `%LOCALAPPDATA%\IkinciBeyin`'e kopyalar, Obsidian kasasını bulur, `vaultPath`/`pythonPath` ayarını yazar, kısayol açar. Paket: `git archive --format=zip -o ikinci-beyin.zip HEAD`. |
+| `KUR-WINDOWS.bat` | Windows tek tık kurulum (`windows/kurulum.ps1`): Node/Python'u kurar, `%LOCALAPPDATA%\IkinciBeyin`'e kopyalar, Obsidian kasasını bulur, isteğe bağlı başlangıç düzenini (`sablon/`, var olan dosyaya dokunmaz) ekler, `vaultPath`/`pythonPath`/`userName` ayarını yazar, kısayol açar. Paket: `git archive --format=zip -o ikinci-beyin.zip HEAD`. |
 
 Tarayıcıda geliştirme: proje kökünü `python3 -m http.server 8765 --bind 127.0.0.1` ile sun,
 `http://127.0.0.1:8765/` aç. Bu yolda `window.galaksi` yoktur; not çalışma alanı bellek içi
