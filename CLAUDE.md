@@ -26,6 +26,7 @@ alması hedefleniyor. Arayüz dili Türkçe (Türkçe karakterler eksiksiz); kul
 | `npm run vendor` | `vendor/cm.js` ve `vendor/md.js` paketlerini esbuild ile yeniden üretir. |
 | `bash kur.sh` | Masaüstü menüsüne `ikinci-beyin.desktop` girdisini kurar. |
 | `KUR-WINDOWS.bat` | Windows tek tık kurulum (`windows/kurulum.ps1`): Node/Python'u kurar, `%LOCALAPPDATA%\IkinciBeyin`'e kopyalar, Obsidian kasasını bulur, isteğe bağlı başlangıç düzenini (`sablon/`, var olan dosyaya dokunmaz) ekler, `vaultPath`/`pythonPath`/`userName` ayarını yazar, kısayol açar. Paket: `git archive --format=zip -o ikinci-beyin.zip HEAD`. |
+| `ORNEK-NOTLARI-TEMIZLE.bat` | `windows/ornekleri-temizle.ps1`: kurulumun eklediği, içeriği değişmemiş örnek notları (`%APPDATA%\ikinci-beyin\ornek-notlar.json` kaydı, SHA-256) Geri Dönüşüm Kutusu'na atar; düzenlenenleri sormadan silmez. |
 
 Tarayıcıda geliştirme: proje kökünü `python3 -m http.server 8765 --bind 127.0.0.1` ile sun,
 `http://127.0.0.1:8765/` aç. Bu yolda `window.galaksi` yoktur; not çalışma alanı bellek içi

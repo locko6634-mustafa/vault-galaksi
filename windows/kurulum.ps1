@@ -6,6 +6,7 @@
 #   4. İsteğe bağlı başlangıç düzenini (klasörler + örnek notlar) kasaya ekler.
 #   5. Ayarları %APPDATA%\ikinci-beyin\ayarlar.json dosyasına yazar.
 #   6. Masaüstü ve Başlat menüsüne kısayol koyar, uygulamayı açar.
+# Örnek notları sonradan silmek için: Başlat > "İkinci Beyin - Örnek notları temizle".
 # Tekrar çalıştırmak güvenlidir (güncelleme gibi davranır); notlara dokunmaz.
 
 $ErrorActionPreference = 'Stop'
@@ -148,6 +149,7 @@ function Sablon-Ekle($vault, $ad) {
   }
   $utf8 = New-Object Text.UTF8Encoding $false
   $eklenen = 0
+  $kayit = @()
   foreach ($k in $harita.Keys) {
     $kaynak = Join-Path $Hedef "sablon\$k"
     $hedefDosya = Join-Path $vault $harita[$k]
@@ -157,6 +159,19 @@ function Sablon-Ekle($vault, $ad) {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $hedefDosya) | Out-Null
     [IO.File]::WriteAllText($hedefDosya, $metin, $utf8)
     $eklenen++
+    # Şablonlar (📋 Templates) kalıcıdır; yalnız örnek notlar temizlenebilir diye kaydedilir.
+    if (-not $k.StartsWith('templates\')) {
+      $kayit += [pscustomobject]@{ yol = $harita[$k]; sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $hedefDosya).Hash }
+    }
+  }
+  if ($kayit.Count) {
+    # ornekleri-temizle.ps1 bu listeyi okur; içeriği değişmemiş notları çöpe atar.
+    $dosya = Join-Path (Split-Path -Parent $Ayarlar) 'ornek-notlar.json'
+    $eski = @()
+    if (Test-Path $dosya) { try { $eski = @(Get-Content -Raw -Encoding UTF8 $dosya | ConvertFrom-Json | ForEach-Object { $_ }) } catch {} }
+    $yeni = @($eski | Where-Object { $_.yol -notin $kayit.yol }) + $kayit
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dosya) | Out-Null
+    [IO.File]::WriteAllText($dosya, (ConvertTo-Json -InputObject @($yeni) -Depth 4), $utf8)
   }
   Bilgi "$eklenen başlangıç notu eklendi (var olanlara dokunulmadı)."
 }
@@ -175,11 +190,11 @@ function Ayar-Yaz($vault, $python, $ad) {
   [IO.File]::WriteAllText($Ayarlar, ($obj | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false))
 }
 
-function Kisayol($klasor, $exe) {
+function Kisayol($klasor, $exe, $ad = $UygulamaAdi, $arg = "`"$Hedef`"") {
   $sh = New-Object -ComObject WScript.Shell
-  $lnk = $sh.CreateShortcut((Join-Path $klasor "$UygulamaAdi.lnk"))
+  $lnk = $sh.CreateShortcut((Join-Path $klasor "$ad.lnk"))
   $lnk.TargetPath = $exe
-  $lnk.Arguments = "`"$Hedef`""
+  $lnk.Arguments = $arg
   $lnk.WorkingDirectory = $Hedef
   $lnk.IconLocation = (Join-Path $Hedef 'assets\icon.ico')
   $lnk.Description = 'Notları 3B galaksi olarak gösterir'
@@ -258,6 +273,8 @@ try {
   Adim 'Kısayollar oluşturuluyor...'
   Kisayol ([Environment]::GetFolderPath('Desktop')) $electron
   Kisayol ([Environment]::GetFolderPath('Programs')) $electron
+  $temizle = Join-Path $Hedef 'windows\ornekleri-temizle.ps1'
+  Kisayol ([Environment]::GetFolderPath('Programs')) "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "$UygulamaAdi - Örnek notları temizle" "-NoProfile -STA -ExecutionPolicy Bypass -File `"$temizle`""
 
   Adim 'Uygulama açılıyor...'
   Start-Process -FilePath $electron -ArgumentList "`"$Hedef`"" -WorkingDirectory $Hedef
