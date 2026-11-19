@@ -156,8 +156,12 @@ let graphDeferred = false;
 function execBuild() {
   return new Promise((resolve) => {
     const t = Date.now();
-    execFile('python3', [path.join(ROOT, 'tools', 'build_graph.py'), vaultRoot, GRAPH],
-      { cwd: ROOT, timeout: 120000, maxBuffer: 4 * 1024 * 1024 },
+    // Windows'ta "python3" yok (ya da Store yönlendiricisi); kurulum betiği gerçek yolu
+    // ayarlardaki pythonPath'e yazar. PYTHONUTF8: Türkçe çıktı cp1252 konsolda çökmesin.
+    const py = settings.get().pythonPath;
+    const python = (typeof py === 'string' && py) || (process.platform === 'win32' ? 'python' : 'python3');
+    execFile(python, [path.join(ROOT, 'tools', 'build_graph.py'), vaultRoot, GRAPH],
+      { cwd: ROOT, timeout: 120000, maxBuffer: 4 * 1024 * 1024, env: { ...process.env, PYTHONUTF8: '1' } },
       (err, stdout, stderr) => {
         if (err) {
           const message = (stderr || err.message || '').trim().split('\n').slice(-3).join(' ');
