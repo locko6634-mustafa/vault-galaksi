@@ -5,7 +5,7 @@
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
-    "graph": "python3 tools/build_graph.py",
+    "graph": "py -3 tools/build_graph.py",
     "vendor": "node tools/bundle-vendor.mjs",
     "test": "node --test electron/kasa.test.mjs js/notes/editor/*.test.mjs"
   },

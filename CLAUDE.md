@@ -6,11 +6,11 @@ alması hedefleniyor. Arayüz dili Türkçe (Türkçe karakterler eksiksiz); kul
 
 ## En önemli kural: gerçek kasa
 
-- Gerçek kasa `~/Masaüstü/Vault` kullanıcının tek hafızasıdır. **Geliştirme ve testte oraya
+- Gerçek kasa `C:\Users\Mustafa\Desktop\Vault` kullanıcının tek hafızasıdır. **Geliştirme ve testte oraya
   asla yazma, silme ya da yeniden adlandırma yapma.** Kopya ile çalış:
-  ```bash
-  rsync -a --exclude .git --exclude '.beyin-note-write' ~/Masaüstü/Vault/ test-kasa/<ad>/
-  GALAKSI_VAULT="$PWD/test-kasa/<ad>" GALAKSI_USERDATA="$PWD/test-kasa/<ad>-userdata" bash galaksi.sh
+  ```powershell
+  robocopy "$HOME\Desktop\Vault" "test-kasa\<ad>" /E /XD .git .beyin-note-write
+  $env:GALAKSI_VAULT="$PWD\test-kasa\<ad>"; $env:GALAKSI_USERDATA="$PWD\test-kasa\<ad>-userdata"; .\galaksi.ps1
   ```
 - Silme her zaman sistem çöp kutusuna (`shell.trashItem`); kalıcı silme yok.
 - `data/`, `referans/`, `tanitim/`, `test-kasa/` kişisel içerik taşır, `.gitignore`'dadır; commit etme.
@@ -20,15 +20,14 @@ alması hedefleniyor. Arayüz dili Türkçe (Türkçe karakterler eksiksiz); kul
 
 | Komut | İş |
 | :--- | :--- |
-| `npm start` | Electron uygulamasını açar (`bash galaksi.sh` aynı işi her dizinden yapar). |
+| `npm start` | Electron uygulamasını açar (`.\galaksi.ps1` aynı işi her dizinden yapar). |
 | `npm test` | Dosya katmanı (`electron/kasa.test.mjs`) ve editör (`js/notes/editor/*.test.mjs`) testleri. |
 | `npm run graph` | `tools/build_graph.py` ile `data/graph.json` üretir (yalnız okur, stdlib Python). |
 | `npm run vendor` | `vendor/cm.js` ve `vendor/md.js` paketlerini esbuild ile yeniden üretir. |
-| `bash kur.sh` | Masaüstü menüsüne `ikinci-beyin.desktop` girdisini kurar. |
-| `KUR-WINDOWS.bat` | Windows tek tık kurulum (`windows/kurulum.ps1`): Node/Python'u kurar, `%LOCALAPPDATA%\IkinciBeyin`'e kopyalar, Obsidian kasasını bulur, isteğe bağlı başlangıç düzenini (`sablon/`, var olan dosyaya dokunmaz) ekler, `vaultPath`/`pythonPath`/`userName` ayarını yazar, kısayol açar. Paket: `git archive --format=zip -o ikinci-beyin.zip HEAD`. |
+| `KUR-WINDOWS.bat` | Masaüstü/Başlat menüsü kurulumu: Windows tek tık kurulum (`windows/kurulum.ps1`): Node/Python'u kurar, `%LOCALAPPDATA%\IkinciBeyin`'e kopyalar, Obsidian kasasını bulur, isteğe bağlı başlangıç düzenini (`sablon/`, var olan dosyaya dokunmaz) ekler, `vaultPath`/`pythonPath`/`userName` ayarını yazar, kısayol açar. Paket: `git archive --format=zip -o ikinci-beyin.zip HEAD`. |
 | `ORNEK-NOTLARI-TEMIZLE.bat` | `windows/ornekleri-temizle.ps1`: kurulumun eklediği, içeriği değişmemiş örnek notları (`%APPDATA%\ikinci-beyin\ornek-notlar.json` kaydı, SHA-256) Geri Dönüşüm Kutusu'na atar; düzenlenenleri sormadan silmez. |
 
-Tarayıcıda geliştirme: proje kökünü `python3 -m http.server 8765 --bind 127.0.0.1` ile sun,
+Tarayıcıda geliştirme: proje kökünü `py -3 -m http.server 8765 --bind 127.0.0.1` ile sun,
 `http://127.0.0.1:8765/` aç. Bu yolda `window.galaksi` yoktur; not çalışma alanı bellek içi
 sahte kasa (`js/notes/core/mock-vault.js`) kullanır. Bileşen denemeleri: `js/scene/_dev/test.html`,
 `js/notes/editor/_dev/test.html`.
