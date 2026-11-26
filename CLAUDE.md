@@ -1,4 +1,8 @@
-# CLAUDE.md — İkinci Beyin (vault-galaksi)
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+**İkinci Beyin (vault-galaksi)**
 
 Obsidian kasasını (Vault) kara delik merkezli, hacimli 3B bir galaksi olarak gösteren ve
 notları uygulama içinden okuyup düzenleyen Electron masaüstü uygulaması. Obsidian'ın yerini
@@ -21,7 +25,7 @@ alması hedefleniyor. Arayüz dili Türkçe (Türkçe karakterler eksiksiz); kul
 | Komut | İş |
 | :--- | :--- |
 | `npm start` | Electron uygulamasını açar (`.\galaksi.ps1` aynı işi her dizinden yapar). |
-| `npm test` | Dosya katmanı (`electron/kasa.test.mjs`) ve editör (`js/notes/editor/*.test.mjs`) testleri. |
+| `npm test` | Dosya katmanı (`electron/kasa.test.mjs`) ve editör (`js/notes/editor/*.test.mjs`) testleri (`node --test`). Tek dosya: `node --test electron/kasa.test.mjs`; tek test: `node --test --test-name-pattern "<ad>" <dosya>`. |
 | `npm run graph` | `tools/build_graph.py` ile `data/graph.json` üretir (yalnız okur, stdlib Python). |
 | `npm run vendor` | `vendor/cm.js` ve `vendor/md.js` paketlerini esbuild ile yeniden üretir. |
 | `KUR-WINDOWS.bat` | Masaüstü/Başlat menüsü kurulumu: Windows tek tık kurulum (`windows/kurulum.ps1`): Node/Python'u kurar, `%LOCALAPPDATA%\IkinciBeyin`'e kopyalar, Obsidian kasasını bulur, isteğe bağlı başlangıç düzenini (`sablon/`, var olan dosyaya dokunmaz) ekler, `vaultPath`/`pythonPath`/`userName` ayarını yazar, kısayol açar. Paket: `git archive --format=zip -o ikinci-beyin.zip HEAD`. |
@@ -50,7 +54,7 @@ css/             tokens.css (:root tokenları) + bileşen stilleri
 vendor/          Üretilmiş CodeMirror 6 ve markdown-it/DOMPurify ESM paketleri (elle düzenleme)
 ```
 
-Veri akışı: Electron'da graf `~/.config/ikinci-beyin/graph.json` dosyasında tutulur ve
+Veri akışı: Electron'da graf `<userData>/graph.json` (Windows: `%APPDATA%\ikinci-beyin`, `GALAKSI_USERDATA` ile değişir) dosyasında tutulur ve
 renderer'a `app://galaksi/data/graph.json` olarak sunulur; projedeki `data/graph.json` yalnız
 tarayıcı geliştirme yolu içindir. Açılışta mevcut graf hemen yüklenir, `build_graph.py` arka
 planda çalışır. Kasa değişince 2 sn sessizlikten sonra graf yeniden üretilir →
@@ -82,7 +86,7 @@ klasör/kategori (`kernel`, `kavram`, `baglanti`, `bilgi`, `gorev`, `proje`, `gu
 - Yol güvenliği: mutlak yol, `..`, NUL, `.` ile başlayan parça, kök dışına çıkan symlink → `forbidden` (okuma dahil).
 - Salt okunur: `receipts/**`, `daily/v3/**`, `knowledge/v3/**`, `beyin.py`, kökteki `*.sh`/`*.desktop`, `AGENTS.md`, `CLAUDE.md`.
 - Yazma atomik (geçici dosya + `rename`), bayt bayt (satır sonu/BOM dönüştürme yok).
-- Her üzerine yazma, yeniden adlandırma ve çöpe atmadan önce `~/.config/ikinci-beyin/kurtarma/` altına sürüm.
+- Her üzerine yazma, yeniden adlandırma ve çöpe atmadan önce `<userData>/kurtarma/` altına sürüm.
 - İzleme `fs.watch` ile; yoklama (polling) yok.
 
 ## Kod kuralları
