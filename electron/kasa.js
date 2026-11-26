@@ -782,7 +782,7 @@ function createKasa(opts) {
       return { ok: true, ...(r || {}) };
     } catch (err) {
       if (err instanceof KasaError) return { ok: false, code: err.code, message: err.message, ...(err.extra || {}) };
-      const code = err && err.code === 'ENOENT' ? 'not-found' : err && err.code === 'EEXIST' ? 'exists' : 'io';
+      const code = err && err.code === 'EEXIST' ? 'exists' : errCode(err);
       return { ok: false, code, message: String(err && err.message || err) };
     }
   };

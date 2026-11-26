@@ -9,6 +9,7 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
@@ -468,8 +469,12 @@ test('QA#8 izin olarak yazmaya kapalı dosya/klasör: read-only, sessiz üzerine
   await kasa.create('qa8/klasor/ic.md', 'iç\n');
   const f = path.join(ROOT, 'qa8/kilitli.md');
   const d = path.join(ROOT, 'qa8/klasor');
+  // Windows'ta klasöre chmod etkisizdir; klasörü gerçek ACL kilidiyle (dosya ekleme/silme yasağı) kapat.
+  const win = process.platform === 'win32';
+  const aclUser = win ? `${process.env.USERDOMAIN}\\${process.env.USERNAME}` : null;
   await fsp.chmod(f, 0o444);
-  await fsp.chmod(d, 0o555);
+  if (win) execFileSync('icacls', [d, '/deny', `${aclUser}:(WD,AD,DC)`], { stdio: 'ignore' });
+  else await fsp.chmod(d, 0o555);
   try {
     const r = await kasa.read('qa8/kilitli.md');
     assert.equal(r.readOnly, true);
@@ -477,12 +482,15 @@ test('QA#8 izin olarak yazmaya kapalı dosya/klasör: read-only, sessiz üzerine
     assert.equal(w.code, 'read-only');
     assert.equal(await fsp.readFile(f, 'utf8'), 'kilit\n');
     const r2 = await kasa.read('qa8/klasor/ic.md');
-    assert.equal(r2.readOnly, true, 'yazılamayan klasördeki dosya');
+    // Açılışta tespit yalnız POSIX'te: Windows'ta fs.access(W_OK) klasör ACL'ini görmez; orada
+    // red kayıt anında gelir (aşağıdaki write/create read-only döner, içerik ezilmez). Karar: Mustafa, 2026-11-27.
+    if (!win) assert.equal(r2.readOnly, true, 'yazılamayan klasördeki dosya');
     assert.equal((await kasa.write('qa8/klasor/ic.md', 'x\n', r2.sha256)).code, 'read-only');
     assert.equal((await kasa.create('qa8/klasor/yeni.md', 'x')).code, 'read-only');
     assert.equal(await fsp.readFile(path.join(d, 'ic.md'), 'utf8'), 'iç\n');
   } finally {
-    await fsp.chmod(d, 0o755);
+    if (win) execFileSync('icacls', [d, '/remove:d', aclUser], { stdio: 'ignore' });
+    else await fsp.chmod(d, 0o755);
     await fsp.chmod(f, 0o644);
   }
 });
