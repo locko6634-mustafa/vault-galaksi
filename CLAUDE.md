@@ -10,7 +10,7 @@ alması hedefleniyor. Arayüz dili Türkçe (Türkçe karakterler eksiksiz); kul
 
 ## En önemli kural: gerçek kasa
 
-- Gerçek kasa `C:\Users\Mustafa\Desktop\Vault` kullanıcının tek hafızasıdır. **Geliştirme ve testte oraya
+- Gerçek kasa `%USERPROFILE%\Desktop\Vault` kullanıcının tek hafızasıdır. **Geliştirme ve testte oraya
   asla yazma, silme ya da yeniden adlandırma yapma.** Kopya ile çalış:
   ```powershell
   robocopy "$HOME\Desktop\Vault" "test-kasa\<ad>" /E /XD .git .beyin-note-write

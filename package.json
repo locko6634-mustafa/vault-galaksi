@@ -10,8 +10,8 @@
     "test": "node --test electron/kasa.test.mjs js/notes/editor/*.test.mjs"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Mustafa Ayverdi",
+  "license": "MIT",
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.1",

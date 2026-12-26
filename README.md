@@ -10,6 +10,10 @@ An Electron desktop app that turns an [Obsidian](https://obsidian.md) vault into
 
 ![A denser galaxy with ~170 synthetic pages linked by constellation lines](docs/screenshots/galaxy-dense.png)
 
+The notes workspace, with the file tree on the left and backlinks on the right:
+
+![Notes workspace showing a Markdown note in the editor, the file tree and the backlinks panel](docs/screenshots/notes-workspace.jpg)
+
 ## Features
 
 - **3D galaxy view** built with three.js: a volumetric black hole with gravitational lensing, stars for note sections, constellation lines for links between notes, comets, parallax background and HTML labels. Zoom, focus a group or page, pause, and a low-power mode.
@@ -32,6 +36,35 @@ An Electron desktop app that turns an [Obsidian](https://obsidian.md) vault into
 - Python 3 (standard library only) to build the graph from Markdown (`tools/build_graph.py`)
 - esbuild to bundle the vendored CodeMirror and markdown packages
 - Node's built-in test runner
+
+## How it works
+
+```mermaid
+flowchart LR
+    V[("Obsidian vault<br/>Markdown files")] -->|read only| P[build_graph.py]
+    P --> G[graph.json]
+    G --> S[three.js galaxy]
+    G --> U[Panels and search]
+    V <-->|"kasa.js: SHA-256 check,<br/>atomic write, recovery copy"| E[Notes workspace<br/>CodeMirror 6]
+    V -->|fs.watch| P
+```
+
+The galaxy opens immediately from the last saved graph while a fresh one is built in the background.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+O` | Quick switcher: open a note |
+| `Ctrl+P` | Command palette |
+| `Ctrl+N` | New note |
+| `Ctrl+Shift+F` | Search the vault |
+| `Ctrl+E` | Toggle source / reading view |
+| `Ctrl+S` | Save |
+| `Ctrl+W` | Close tab |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
+| `Alt+←` / `Alt+→` | Back / forward |
+| `Ctrl+,` | Settings |
 
 ## Project structure
 
@@ -93,3 +126,7 @@ In the browser the notes workspace uses an in-memory mock vault. Component test 
 ## Status
 
 The app is under active development and primarily targeted at Windows. The vault file layer and the editor have unit tests (44 passing); the Electron UI itself is covered by a built-in end-to-end self-test and manual testing, not by a full UI test suite.
+
+## License
+
+[MIT](LICENSE). Bundled dependencies keep their own licenses.
